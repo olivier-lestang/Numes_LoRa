@@ -14,8 +14,8 @@ const int csPin = 18;          // LoRa radio chip select
 const int resetPin = 23;       // LoRa radio reset
 const int irqPin = 26;         // change for your board; must be a hardware interrupt pin
 
-byte localAddress = 0x3F;
-String localAddressString = "f";
+byte localAddress = 0x3F;  // {0x6A, 0xB7, 0xC5, 0xD6, 0xEB, 0x3F, 0x36}
+String localAddressString = "f";  // {"a", "b", "c", "d", "e", "f", "sg"}
 byte destinationAddress = 0x0F;
 long lastSendTime = 0;
 int interval = 2000;
