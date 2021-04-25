@@ -43,7 +43,6 @@ byte localAddress = 0x0F;
 byte destinationAddress[] = {0x6A, 0xB7, 0xC5, 0xD6, 0xEB, 0x3F, 0x36};
 String destinationName[] = {"a", "b", "c", "d", "e", "f", "sg"} ;
 int interval = 5000;
-int intervalMultiply;
 String aucunMessage = "0";
 int i = 0;
 
