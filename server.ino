@@ -1,0 +1,221 @@
+//Bibliothèques pour LoRa
+#include <SPI.h>
+#include <LoRa.h>
+
+//Bibliothèques pour l'écran OLED
+#include <Wire.h>
+#include "SSD1306.h"
+
+//Bibliothèques pour la requête HTTP
+#include <WiFi.h>
+#include <HTTPClient.h>
+
+//Définition des pins utilisés par l'émetteur/receveur LoRa
+#define SCK     5    // GPIO5  -- SCK
+#define MISO    19   // GPIO19 -- MISO
+#define MOSI    27   // GPIO27 -- MOSI
+#define SS      18   // GPIO18 -- CS
+#define RST     23   // GPIO14 -- RESET (If Lora does not work, replace it with GPIO14)
+#define DI0     26   // GPIO26 -- IRQ(Interrupt Request)
+#define BAND    868E6
+
+SSD1306 display(0x3c, 21, 22);
+String rssi = "RSSI --";
+String packSize = "--";
+String packet ;
+
+const int csPin = 18;          // LoRa radio chip select
+const int resetPin = 23;       // LoRa radio reset
+const int irqPin = 26;         // change for your board; must be a hardware interrupt pin
+
+long unsigned lastSendTime = 0;
+
+#define WIFI_NETWORK_1 "1-2-7-8-public"
+#define WIFI_PASSWORD_1 "Panorama2020"
+#define WIFI_NETWORK_2 "1-2-7-8-public"
+#define WIFI_PASSWORD_2 "Panorama2020"
+const char* host = "https://1-2-7-8.company"; // hostname of web server:
+const char* path = "/aCceSs/api_new.php/v2/powerHeartBeat/";
+const char* liveToken = "eQ20FszEMDwNGg0Y&bg9-ZEnovsBpZ3lK4P&mQR28-PgffAa2OV7k8vRg4EiA0-I0xOFeF3#MlrX@iL72Wf-niOiTQqWihAgZPl#95E6";
+#define WIFI_TIMEOUT_MS 20000
+
+byte localAddress = 0x0F;
+byte destinationAddress[] = {0x6A, 0xB7, 0xC5, 0xD6, 0xEB, 0x3F, 0x36};
+String destinationName[] = {"a", "b", "c", "d", "e", "f", "sg"} ;
+int interval = 5000;
+int intervalMultiply;
+String aucunMessage = "0";
+int i = 0;
+
+
+
+void sendMessage(String outgoing, byte destinationAddress) {
+  LoRa.beginPacket();
+  LoRa.write(destinationAddress);
+  LoRa.write(localAddress);
+  LoRa.write(outgoing.length());
+  LoRa.print(outgoing);
+  LoRa.endPacket();
+    
+  display.clear();
+  display.drawString(0, 0, "conseil.syndical.numes");
+  display.drawString(0, 10, "   .panorama@gmail.com");
+  display.drawString(0, 30, "Envoi au bâtiment : " + String(outgoing));
+  display.display();
+  Serial.println("Message envoyé : " + String(outgoing));
+  Serial.print(" depuis 0x" + String(localAddress, HEX));
+  Serial.println(" à 0x" + String(destinationAddress, HEX));
+}
+
+void receiveMessage(int packetSize) {
+  if (packetSize == 0) return;
+
+  int recipient = LoRa.read();
+  byte sender = LoRa.read();
+  byte incomingLength = LoRa.read();
+
+  String incoming = "";
+
+  while (LoRa.available()) {
+    incoming += (char)LoRa.read();
+  }
+
+  if (incomingLength != incoming.length()) {
+    Serial.println("Erreur : La longueur du message ne correspond pas");
+    return;
+  }
+
+  if (recipient != localAddress) {
+    Serial.println("Erreur: L'adresse du destinataire ne correspond pas");
+    return;
+  }
+  
+  int rssi = LoRa.packetRssi();
+  float snr = LoRa.packetSnr();
+  long freqErr = LoRa.packetFrequencyError();
+  
+  display.clear();
+  display.drawString(0, 0, "conseil.syndical.numes");
+  display.drawString(0, 10, "   .panorama@gmail.com");
+  display.drawString(0, 20, "Message reçu : " + String(incoming));
+  display.drawString(0, 33, "RSSI : " + String(rssi));
+  display.drawString(0, 43, "SNR : " + String(snr));
+  display.drawString(0, 53, "Erreurs : " + String(freqErr));
+  display.display();
+  
+  Serial.println() * 2;
+  Serial.println("Message reçu : " + String(incoming));
+  Serial.print(" depuis 0x" + String(sender, HEX));
+  Serial.println(" à 0x" + String(recipient, HEX));
+  Serial.println("RSSI : " + String(rssi));
+  Serial.println("SNR : " + String(snr));
+  Serial.println("Erreurs : " + String(freqErr));
+
+  post(incoming, aucunMessage);
+}
+
+void post(String batiment, String message){
+  HTTPClient http;
+  String url = String(host) + String(path);
+  http.begin(url); //Specify the URL
+
+  http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+  
+  String payload = String("token=") + String(liveToken) + String("batiment=") + String(batiment) + String("message=") + String(message);
+  // + String("&") + String("int_temp_c=") +  String(temp_c);
+  // + String("&") + String("int_temp_f=") +  String(temp_f);
+  int httpResponseCode = http.POST(payload); //Make the request
+
+  if (httpResponseCode > 0) { //Check for the returning code
+    String response = http.getString();  //Get the response to the request
+  
+    Serial.println(httpResponseCode);   //Print return code
+    Serial.println(response);           //Print request answer
+    display.drawString(85, 33, "HTTP");
+    display.drawString(85, 43, "POST");
+    display.display();
+  
+  }else{
+    Serial.print("Erreur dans l'envoi HTTP POST : ");
+    Serial.println(httpResponseCode);
+  }
+  http.end(); //Free the resources
+}
+  
+
+bool connectToWiFi(){
+  Serial.print("Connexion au WiFi en cours");
+
+  unsigned long startAttemptTime = millis();
+
+  while (WiFi.status() != WL_CONNECTED && millis() - startAttemptTime < WIFI_TIMEOUT_MS) {
+        delay(100);
+        Serial.print(".");
+    }
+  
+  if(WiFi.status() != WL_CONNECTED){
+    Serial.println("Connexion au WiFi échouée");
+    // take action
+    }else{
+      Serial.print("Connecté au WiFi");
+      Serial.println(WiFi.localIP());
+    }
+  }
+
+
+void screenInit() {
+  pinMode(16,OUTPUT);
+  pinMode(2,OUTPUT);
+  
+  digitalWrite(16, LOW);    // set GPIO16 low to reset OLED
+  delay(50); 
+  digitalWrite(16, HIGH); // while OLED is running, must set GPIO16 in high
+  }
+
+
+void setup() {
+  screenInit();
+  
+  Serial.begin(115200);
+  Serial.println("Start LoRa duplex");
+
+  SPI.begin(SCK,MISO,MOSI,SS);
+  LoRa.setPins(csPin, resetPin, irqPin);
+
+  if (!LoRa.begin(BAND)) {
+    Serial.println("LoRa init failed. Check your connections.");
+    while (true) {}
+  }
+  display.init();
+  display.flipScreenVertically();  
+  display.setFont(ArialMT_Plain_10);
+  display.drawString(0, 0, "Démarrage");
+  display.drawString(0, 10, "LoRa duplex avec retour");
+  display.drawString(0, 20, "Connection au WiFi");
+  display.drawString(0, 40, "conseil.syndical.numes");
+  display.drawString(0, 50, " .panorama@gmail.com");
+  display.display();
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_NETWORK_1, WIFI_PASSWORD_1);
+  connectToWiFi();
+  if(WiFi.status() != WL_CONNECTED){
+     WiFi.mode(WIFI_STA);
+    WiFi.begin(WIFI_NETWORK_2, WIFI_PASSWORD_2);
+    connectToWiFi();
+    }else{
+      Serial.print("Connected!");}
+  delay(500);
+  lastSendTime = millis();
+}
+
+
+void loop() {
+  if (millis() - lastSendTime > interval) {
+    lastSendTime = millis();
+    sendMessage(destinationName[i], destinationAddress[i]);
+    i++;
+    if (i == 7) {i = 0;}  // Adapter en fonction du nombre d'éléments dans l'array
+  }
+  receiveMessage(LoRa.parsePacket());
+}
