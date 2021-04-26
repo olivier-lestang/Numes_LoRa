@@ -40,12 +40,16 @@ const char* liveToken = "eQ20FszEMDwNGg0Y&bg9-ZEnovsBpZ3lK4P&mQR28-PgffAa2OV7k8v
 #define WIFI_TIMEOUT_MS 20000
 
 byte localAddress = 0x0F;
-byte destinationAddress[] = {0x6A, 0xB7, 0xC5, 0xD6, 0xEB, 0x3F, 0x36};
 String destinationName[] = {"a", "b", "c", "d", "e", "f", "sg"} ;
+byte destinationAddress[] = {0x6A, 0xB7, 0xC5, 0xD6, 0xEB, 0x3F, 0x36};
+int destinationAddressLength;
+int isInDestinationAddress;
+int destinationAddressCheck;
 int interval = 5000;
 String aucunMessage = "0";
 int i = 0;
-
+byte incomingSize;
+byte outgoingSize;
 
 
 void sendMessage(String outgoing, byte destinationAddress) {
@@ -61,9 +65,12 @@ void sendMessage(String outgoing, byte destinationAddress) {
   display.drawString(0, 10, "   .panorama@gmail.com");
   display.drawString(0, 30, "Envoi au bâtiment : " + String(outgoing));
   display.display();
-  Serial.println("Message envoyé : " + String(outgoing));
+  
+  outgoingSize = sizeof(outgoing);
+  Serial.print("Message envoyé : " + String(outgoing));
   Serial.print(" depuis 0x" + String(localAddress, HEX));
   Serial.println(" à 0x" + String(destinationAddress, HEX));
+  Serial.println("Longueur du message envoyé : " + String(outgoingSize) + " bytes");
 }
 
 void receiveMessage(int packetSize, String destName) {
@@ -88,6 +95,23 @@ void receiveMessage(int packetSize, String destName) {
     Serial.println("Erreur: L'adresse du destinataire ne correspond pas");
     return;
   }
+
+  isInDestinationAddress = 0;  // L'envoyeur n'est pas autorisé.
+  for(int destinationAddressCheck = 0; destinationAddressCheck < destinationAddressLength; destinationAddressCheck++){
+    if (sender == destinationAddress[destinationAddressCheck]){
+      isInDestinationAddress = 1;  // L'envoyeur est autorisé.
+      break;
+    }  // Sinon isInDestinationAddress reste sur 0, l'envoyeur n'est pas autorisé.
+  }
+  if (isInDestinationAddress == 0) {  // Si l'envoyeur n'est pas autorisé.
+    Serial.println("Expéditeur non autorisé : 0x" + String(sender, HEX));
+    display.clear();
+    display.drawString(0, 0, "Expéditeur non autorisé : \n0x" + String(sender, HEX));
+    display.drawString(0, 30, "conseil.syndical.numes");
+    display.drawString(0, 40, "   .panorama@gmail.com");
+    display.display();
+    return;
+  }
   
   int rssi = LoRa.packetRssi();
   float snr = LoRa.packetSnr();
@@ -102,8 +126,10 @@ void receiveMessage(int packetSize, String destName) {
   display.drawString(0, 53, "Erreurs : " + String(freqErr));
   display.display();
   
+  incomingSize = sizeof(incoming);
+  Serial.println("Longueur du message reçu : " + String(incomingSize) + " bytes");
   Serial.println() * 2;
-  Serial.println("Message reçu : " + String(incoming));
+  Serial.print("Message reçu : " + String(incoming));
   Serial.print(" depuis 0x" + String(sender, HEX));
   Serial.println(" à 0x" + String(recipient, HEX));
   Serial.println("RSSI : " + String(rssi));
@@ -116,7 +142,7 @@ void receiveMessage(int packetSize, String destName) {
 void post(String batiment, String message){
   HTTPClient http;
   String url = String(host) + String(path);
-  http.begin(url); //Specify the URL
+  http.begin(url);
   http.setConnectTimeout(1500);  // Durée maximale de la tentative de connexion
   http.setTimeout(1500);  // Durée maximale lorsqu'on est déjà connecté au serveur
 
@@ -179,7 +205,7 @@ void setup() {
   screenInit();
   
   Serial.begin(115200);
-  Serial.println("Start LoRa duplex");
+  Serial.println("Démarrage LoRa duplex");
 
   SPI.begin(SCK,MISO,MOSI,SS);
   LoRa.setPins(csPin, resetPin, irqPin);
@@ -206,7 +232,10 @@ void setup() {
     WiFi.begin(WIFI_NETWORK_2, WIFI_PASSWORD_2);
     connectToWiFi();
     }else{
-      Serial.print("Connected!");}
+      Serial.println("Connecté");}
+
+  destinationAddressLength = sizeof(destinationAddress);
+  
   delay(500);
   lastSendTime = millis();
 }
@@ -217,7 +246,7 @@ void loop() {
     lastSendTime = millis();
     sendMessage(destinationName[i], destinationAddress[i]);
     i++;
-    if (i == 7) {i = 0;}  // Adapter en fonction du nombre d'éléments dans l'array
+    if (i == destinationAddressLength) {i = 0;}
   }
   receiveMessage(LoRa.parsePacket(), destinationName[i]);
 }
