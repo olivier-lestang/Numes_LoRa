@@ -1,5 +1,10 @@
+//Bibliothèques pour LoRa
 #include <SPI.h>
 #include <LoRa.h>
+
+//Bibliothèques pour l'écran OLED
+#include <Wire.h>
+#include "SSD1306.h"
 
 //Définition des pins utilisés par l'émetteur/receveur LoRa
 #define SCK     5    // GPIO5  -- SCK
@@ -10,30 +15,45 @@
 #define DI0     26   // GPIO26 -- IRQ(Interrupt Request)
 #define BAND    868E6 // essayer 869720000 ?
 
+SSD1306 display(0x3c, 21, 22);
+String rssi = "RSSI --";
+String packSize = "--";
+String packet ;
+
 const int csPin = 18;          // LoRa radio chip select
 const int resetPin = 23;       // LoRa radio reset
 const int irqPin = 26;         // change for your board; must be a hardware interrupt pin
 
-byte localAddress = 0x3F;  // {0x6A, 0xB7, 0xC5, 0xD6, 0xEB, 0x3F, 0x36}
-String localAddressString = "f";  // {"a", "b", "c", "d", "e", "f", "sg"}
+byte localAddress = 0x3F;
+String localAddressString = "f";
 byte destinationAddress = 0x0F;
 long lastSendTime = 0;
 int interval = 2000;
-int count = 0;
+String aucunMessage = "0";
 String incoming;
+int xx = 0;
+int yy = 0;
 
 void setup() {
   Serial.begin(115200);
-  Serial.println("Start LoRa duplex");
-  Serial.print("Local address: ");
+  Serial.println("Démarrage LoRa duplex");
+  Serial.print("Adresse locale : ");
   Serial.println(String(localAddress, HEX));
-  Serial.print("Destination address: ");
+  Serial.print("Adresse de destination : ");
   Serial.print(String(destinationAddress, HEX));
+
+  display.init();
+  display.flipScreenVertically();  
+  display.setFont(ArialMT_Plain_10);
+  display.drawString(0, 10, "LoRa duplex : client " + localAddressString);
+  display.drawString(0, 40, "conseil.syndical.numes");
+  display.drawString(0, 50, " .panorama@gmail.com");
+  display.display();
 
   LoRa.setPins(csPin, resetPin, irqPin);
 
   if (!LoRa.begin(BAND)) {
-    Serial.println("LoRa init failed. Check your connections.");
+    Serial.println("L'initialisation du LoRa a échoué. Veuillez vérifier vos connexions.");
     while (true) {}
   }
 }
@@ -63,12 +83,12 @@ void receiveMessage(int packetSize) {
   }
 
   if (incomingLength != incoming.length()) {
-    Serial.println("Error: Message length does not match length");
+    Serial.println("Erreur : La longueur du message ne correspond pas");
     return;
   }
 
   if (recipient != localAddress) {
-    Serial.println("Error: Recipient address does not match local address");
+    Serial.println("Erreur: L'adresse du destinataire ne correspond pas");
     return;
   }
 
@@ -76,7 +96,27 @@ void receiveMessage(int packetSize) {
   Serial.print(" from 0x" + String(sender, HEX));
   Serial.println(" to 0x" + String(recipient, HEX));
 
-  sendMessage(localAddressString);
+  sendMessage(aucunMessage);
+  displayMessage(incoming);
+}
+
+void displayMessage(String incoming) {
+  display.clear();
+  display.drawString(xx, yy, incoming);
+  display.drawString(0, 20 + yy, "conseil.syndical.numes");
+  display.drawString(0, 30 + yy, " .panorama@gmail.com");
+  display.display();
+
+  // On fait défiler le texte vers le bas et/ou vers la droite
+  // pour éviter de laisser une image statique sur l'écran OLED.
+  yy += 5;
+  if (yy >= 20) {
+    yy = 0;
+  }
+  xx += 20;
+  if (xx >= 120) {
+    xx = 0;
+  }
 }
 
 void loop() {
