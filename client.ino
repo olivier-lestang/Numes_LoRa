@@ -31,8 +31,8 @@ long lastSendTime = 0;
 int interval = 2000;
 String aucunMessage = "0";
 String incoming;
-int xx = 0;
 int yy = 0;
+String erreur;
 
 void setup() {
   Serial.begin(115200);
@@ -58,6 +58,9 @@ void setup() {
   }
 }
 
+void loop() {
+  receiveMessage(LoRa.parsePacket());
+}
 
 void sendMessage(String outgoing) {
   LoRa.beginPacket();
@@ -83,12 +86,14 @@ void receiveMessage(int packetSize) {
   }
 
   if (incomingLength != incoming.length()) {
-    Serial.println("Erreur : La longueur du message ne correspond pas");
+    String erreur = "La longueur du message \nne correspond pas";
+    displayErreur(erreur);
     return;
   }
 
   if (recipient != localAddress) {
-    Serial.println("Erreur: L'adresse du destinataire ne correspond pas");
+    String erreur = "L'adresse du destinataire \nne correspond pas";
+    displayErreur(erreur);
     return;
   }
 
@@ -100,25 +105,30 @@ void receiveMessage(int packetSize) {
   displayMessage(incoming);
 }
 
-void displayMessage(String incoming) {
-  display.clear();
-  display.drawString(xx, yy, incoming);
-  display.drawString(0, 20 + yy, "conseil.syndical.numes");
-  display.drawString(0, 30 + yy, " .panorama@gmail.com");
-  display.display();
+void displayErreur(String erreur) {
+    Serial.println("Erreur : " + erreur);
+    display.clear();
+    display.drawString(0, yy, erreur);
+    display.drawString(0, 30 + yy, "conseil.syndical.numes");
+    display.drawString(0, 40 + yy, " .panorama@gmail.com");
+    display.display();
+    yyCalc();
+}
 
-  // On fait défiler le texte vers le bas et/ou vers la droite
+void yyCalc() {
+  // On fait défiler le texte vers le bas
   // pour éviter de laisser une image statique sur l'écran OLED.
   yy += 5;
   if (yy >= 20) {
     yy = 0;
   }
-  xx += 20;
-  if (xx >= 120) {
-    xx = 0;
-  }
 }
 
-void loop() {
-  receiveMessage(LoRa.parsePacket());
+void displayMessage(String incoming) {
+  display.clear();
+  display.drawString(0, yy, "Message reçu : " + incoming);
+  display.drawString(0, 20 + yy, "conseil.syndical.numes");
+  display.drawString(0, 30 + yy, " .panorama@gmail.com");
+  display.display();
+  yyCalc();
 }
