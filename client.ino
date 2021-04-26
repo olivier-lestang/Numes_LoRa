@@ -97,9 +97,9 @@ void receiveMessage(int packetSize) {
     return;
   }
 
-  Serial.print("Received data " + incoming);
-  Serial.print(" from 0x" + String(sender, HEX));
-  Serial.println(" to 0x" + String(recipient, HEX));
+  Serial.print("Données reçues : " + incoming);
+  Serial.print(" depuis 0x" + String(sender, HEX));
+  Serial.println(" vers 0x" + String(recipient, HEX));
 
   sendMessage(aucunMessage);
   displayMessage(incoming);
