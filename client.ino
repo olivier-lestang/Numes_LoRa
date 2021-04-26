@@ -13,7 +13,12 @@
 #define SS      18   // GPIO18 -- CS
 #define RST     23   // GPIO14 -- RESET (If Lora does not work, replace it with GPIO14)
 #define DI0     26   // GPIO26 -- IRQ(Interrupt Request)
-#define BAND    868E6 // essayer 869720000 ?
+#define BAND    869720000 // 868E6
+// Décision 2006/771/CE modifiée
+// Par “coefficient d’utilisation, on entend le rapport de temps, sur une heure, 
+// durant lequel un dispositif particulier émet effectivement.
+// Les conditions moins restrictives au sens de l’article 3, paragraphe 3 signifient que 
+// les États membres peuvent autoriser une valeur supérieure pour le “coefficient d’utilisation.
 
 SSD1306 display(0x3c, 21, 22);
 String rssi = "RSSI --";
