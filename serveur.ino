@@ -66,7 +66,7 @@ void sendMessage(String outgoing, byte destinationAddress) {
   Serial.println(" à 0x" + String(destinationAddress, HEX));
 }
 
-void receiveMessage(int packetSize) {
+void receiveMessage(int packetSize, String destName) {
   if (packetSize == 0) return;
 
   int recipient = LoRa.read();
@@ -110,13 +110,15 @@ void receiveMessage(int packetSize) {
   Serial.println("SNR : " + String(snr));
   Serial.println("Erreurs : " + String(freqErr));
 
-  post(incoming, aucunMessage);
+  post(destName, incoming);
 }
 
 void post(String batiment, String message){
   HTTPClient http;
   String url = String(host) + String(path);
   http.begin(url); //Specify the URL
+  http.setConnectTimeout(1500);  // Durée maximale de la tentative de connexion
+  http.setTimeout(1500);  // Durée maximale lorsqu'on est déjà connecté au serveur
 
   http.addHeader("Content-Type", "application/x-www-form-urlencoded");
   
@@ -132,6 +134,7 @@ void post(String batiment, String message){
     Serial.println(response);           //Print request answer
     display.drawString(85, 33, "HTTP");
     display.drawString(85, 43, "POST");
+    display.drawString(85, 53, String(httpResponseCode));
     display.display();
   
   }else{
@@ -182,7 +185,7 @@ void setup() {
   LoRa.setPins(csPin, resetPin, irqPin);
 
   if (!LoRa.begin(BAND)) {
-    Serial.println("LoRa init failed. Check your connections.");
+    Serial.println("L'initialisation du LoRa a échoué. Veuillez vérifier vos connexions.");
     while (true) {}
   }
   display.init();
@@ -216,5 +219,5 @@ void loop() {
     i++;
     if (i == 7) {i = 0;}  // Adapter en fonction du nombre d'éléments dans l'array
   }
-  receiveMessage(LoRa.parsePacket());
+  receiveMessage(LoRa.parsePacket(), destinationName[i]);
 }
