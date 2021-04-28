@@ -23,6 +23,7 @@
 // durant lequel un dispositif particulier émet effectivement.
 // Les conditions moins restrictives au sens de l’article 3, paragraphe 3 signifient que 
 // les États membres peuvent autoriser une valeur supérieure pour le “coefficient d’utilisation.
+// https://www.anfr.fr/fileadmin/mediatheque/documents/tnrbf/TNRBF_2020-03-16.pdf p253
 
 SSD1306 display(0x3c, 21, 22);
 String rssi = "RSSI --";
