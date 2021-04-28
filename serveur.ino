@@ -44,9 +44,9 @@ const char* path = "/aCceSs/api_new.php/v2/powerHeartBeat/";
 const char* liveToken = "eQ20FszEMDwNGg0Y&bg9-ZEnovsBpZ3lK4P&mQR28-PgffAa2OV7k8vRg4EiA0-I0xOFeF3#MlrX@iL72Wf-niOiTQqWihAgZPl#95E6";
 #define WIFI_TIMEOUT_MS 20000
 
-byte localAddress = 0x0F;
-String destinationName[] = {"a", "b", "c", "d", "e", "f", "sg"} ;
-byte destinationAddress[] = {0x6A, 0xB7, 0xC5, 0xD6, 0xEB, 0x3F, 0x36};
+const byte localAddress = 0x0F;
+const String destinationName[] = {"a", "b", "c", "d", "e", "f", "sg"} ;
+const byte destinationAddress[] = {0x6A, 0xB7, 0xC5, 0xD6, 0xEB, 0x3F, 0x36};
 int destinationAddressLength;
 int isInDestinationAddress;
 int destinationAddressCheck;
@@ -55,6 +55,9 @@ String aucunMessage = "0";
 int i = 0;
 byte incomingSize;
 byte outgoingSize;
+int watchdogDuration = 25000000; // microsecondes
+hw_timer_t *watchdogTimer = NULL;
+long looptime = 0;
 
 
 void sendMessage(String outgoing, byte destinationAddress) {
@@ -66,9 +69,9 @@ void sendMessage(String outgoing, byte destinationAddress) {
   LoRa.endPacket();
     
   display.clear();
-  display.drawString(0, 0, "conseil.syndical.numes");
-  display.drawString(0, 10, "   .panorama@gmail.com");
-  display.drawString(0, 30, "Envoi au bâtiment : " + String(outgoing));
+  display.drawString(0, 0, "Envoi au bâtiment : " + String(outgoing));
+  display.drawString(0, 30, "conseil.syndical.numes");
+  display.drawString(0, 40, "   .panorama@gmail.com");
   display.display();
   
   outgoingSize = sizeof(outgoing);
@@ -144,7 +147,7 @@ void receiveMessage(int packetSize, String destName) {
   post(destName, incoming);
 }
 
-void post(String batiment, String message){
+void post(String id, String message){
   HTTPClient http;
   String url = String(host) + String(path);
   http.begin(url);
@@ -153,7 +156,7 @@ void post(String batiment, String message){
 
   http.addHeader("Content-Type", "application/x-www-form-urlencoded");
   
-  String payload = String("token=") + String(liveToken) + String("batiment=") + String(batiment) + String("message=") + String(message);
+  String payload = String("token=") + String(liveToken) + String("id=") + String(id) + String("message=") + String(message);
   // + String("&") + String("int_temp_c=") +  String(temp_c);
   // + String("&") + String("int_temp_f=") +  String(temp_f);
   int httpResponseCode = http.POST(payload); //Make the request
@@ -205,13 +208,26 @@ void screenInit() {
   digitalWrite(16, HIGH); // while OLED is running, must set GPIO16 in high
   }
 
+void interruptReboot()
+{
+  Serial.print("Redémarrage\n\n");
+  esp_restart();
+}
 
 void setup() {
-  screenInit();
-  
   Serial.begin(115200);
   Serial.println("Démarrage LoRa duplex");
-
+  
+  watchdogTimer = timerBegin(0, 80, true); //timer 0 divisor 80
+  timerAlarmWrite(watchdogTimer, watchdogDuration, false); // durée en uS à réinitialiser avant redémarrage
+  timerAttachInterrupt(watchdogTimer, & interruptReboot, true);
+  timerAlarmEnable(watchdogTimer);  // activer l'interruption
+  Serial.print("Démarrage du watchdog avec un intervalle de ");
+  Serial.print(watchdogDuration/1000000);
+  Serial.println(" secondes.");
+  
+  screenInit();
+  
   SPI.begin(SCK,MISO,MOSI,SS);
   LoRa.setPins(csPin, resetPin, irqPin);
 
@@ -248,10 +264,18 @@ void setup() {
 
 void loop() {
   if (millis() - lastSendTime > interval) {
+    timerWrite(watchdogTimer, 0); // reset timer feed dog
+    looptime = millis();
+    
     lastSendTime = millis();
     sendMessage(destinationName[i], destinationAddress[i]);
     i++;
     if (i == destinationAddressLength) {i = 0;}
+      
+    looptime = millis() - looptime;  // réinitialisation du watchdog
+    Serial.print("Durée dans la boucle : ");
+    Serial.print(looptime);
+    Serial.println(" ms \n\n");
   }
   receiveMessage(LoRa.parsePacket(), destinationName[i]);
 }
