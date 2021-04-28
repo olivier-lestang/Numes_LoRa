@@ -51,12 +51,12 @@ const byte destinationAddress[] = {0x6A, 0xB7, 0xC5, 0xD6, 0xEB, 0x3F, 0x36};
 int destinationAddressLength;
 int isInDestinationAddress;
 int destinationAddressCheck;
-int interval = 5000;
+const int interval = 5000;
 String aucunMessage = "0";
 int i = 0;
 byte incomingSize;
 byte outgoingSize;
-int watchdogDuration = 25000000; // microsecondes
+const int watchdogDuration = 25000000; // microsecondes
 hw_timer_t *watchdogTimer = NULL;
 long looptime = 0;
 
