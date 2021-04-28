@@ -19,6 +19,7 @@
 // durant lequel un dispositif particulier émet effectivement.
 // Les conditions moins restrictives au sens de l’article 3, paragraphe 3 signifient que 
 // les États membres peuvent autoriser une valeur supérieure pour le “coefficient d’utilisation.
+// https://www.anfr.fr/fileadmin/mediatheque/documents/tnrbf/TNRBF_2020-03-16.pdf p253
 
 SSD1306 display(0x3c, 21, 22);
 String rssi = "RSSI --";
@@ -29,23 +30,32 @@ const int csPin = 18;          // LoRa radio chip select
 const int resetPin = 23;       // LoRa radio reset
 const int irqPin = 26;         // change for your board; must be a hardware interrupt pin
 
-byte localAddress = 0x3F;
-String localAddressString = "f";
-byte destinationAddress = 0x0F;
-long lastSendTime = 0;
-int interval = 2000;
-String aucunMessage = "0";
+const byte localAddress = 0x3F;
+const String localAddressString = "f";
+const byte destinationAddress = 0x0F;
+const String aucunMessage = "0";
 String incoming;
 int yy = 0;
-String erreur;
+String erreurL1;
+String erreurL2;
+const int watchdogDuration = 15000000; // microsecondes
+hw_timer_t *watchdogTimer = NULL;
+long looptime = 0;
 
 void setup() {
   Serial.begin(115200);
+  watchdogTimer = timerBegin(0, 80, true); //timer 0 divisor 80
+  timerAlarmWrite(watchdogTimer, watchdogDuration, false); // durée en uS à réinitialiser avant redémarrage
+  timerAttachInterrupt(watchdogTimer, & interruptReboot, true);
+  timerAlarmEnable(watchdogTimer);  // activer l'interruption
+  Serial.print("Démarrage du watchdog avec un intervalle de ");
+  Serial.print(watchdogDuration/1000000);
+  Serial.println(" secondes.");
   Serial.println("Démarrage LoRa duplex");
   Serial.print("Adresse locale : ");
   Serial.println(String(localAddress, HEX));
   Serial.print("Adresse de destination : ");
-  Serial.print(String(destinationAddress, HEX));
+  Serial.println(String(destinationAddress, HEX));
 
   display.init();
   display.flipScreenVertically();  
@@ -74,10 +84,13 @@ void sendMessage(String outgoing) {
   LoRa.write(outgoing.length());
   LoRa.print(outgoing);
   LoRa.endPacket();
-  Serial.println("Sending " + outgoing);
+  Serial.println("Message envoyé : " + outgoing);
 }
 
 void receiveMessage(int packetSize) {
+  timerWrite(watchdogTimer, 0); // reset timer feed dog
+  looptime = millis();
+  
   if (packetSize == 0) return;
 
   int recipient = LoRa.read();
@@ -91,14 +104,16 @@ void receiveMessage(int packetSize) {
   }
 
   if (incomingLength != incoming.length()) {
-    String erreur = "La longueur du message \nne correspond pas";
-    displayErreur(erreur);
+    String erreurL1 = "La longueur du message ";
+    String erreurL2 = "ne correspond pas.";
+    displayErreur(erreurL1, erreurL2);
     return;
   }
 
   if (recipient != localAddress) {
-    String erreur = "L'adresse du destinataire \nne correspond pas";
-    displayErreur(erreur);
+    String erreurL1 = "L'adresse du destinataire ";
+    String erreurL2 = "ne correspond pas.";
+    displayErreur(erreurL1, erreurL2);
     return;
   }
 
@@ -108,14 +123,26 @@ void receiveMessage(int packetSize) {
 
   sendMessage(aucunMessage);
   displayMessage(incoming);
+  
+  looptime = millis() - looptime;  // réinitialisation du watchdog
+  Serial.print("Durée dans la boucle : ");
+  Serial.print(looptime);
+  Serial.println(" ms \n\n");
 }
 
-void displayErreur(String erreur) {
-    Serial.println("Erreur : " + erreur);
+void interruptReboot()
+{
+  Serial.print("Redémarrage\n\n");
+  esp_restart();
+}
+
+void displayErreur(String erreurLigne1, String erreurLigne2) {
+    Serial.println("Erreur : " + erreurLigne1 + erreurLigne2);
     display.clear();
-    display.drawString(0, yy, erreur);
-    display.drawString(0, 30 + yy, "conseil.syndical.numes");
-    display.drawString(0, 40 + yy, " .panorama@gmail.com");
+    display.drawString(0, yy, erreurLigne1);
+    display.drawString(0, 10 + yy, erreurLigne2);
+    display.drawString(0, 24 + yy, "conseil.syndical.numes");
+    display.drawString(0, 34 + yy, " .panorama@gmail.com");
     display.display();
     yyCalc();
 }
