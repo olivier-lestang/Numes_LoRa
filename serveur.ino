@@ -261,10 +261,12 @@ void setup() {
   lastSendTime = millis();
 }
 
-
 void loop() {
   if (millis() - lastSendTime > interval) {
     timerWrite(watchdogTimer, 0); // reset timer feed dog
+    Serial.print("Durée dans la boucle : ");  // Durée de la précédente boucle
+    Serial.print(looptime);
+    Serial.println(" ms");
     looptime = millis();
     
     lastSendTime = millis();
@@ -273,9 +275,7 @@ void loop() {
     if (i == destinationAddressLength) {i = 0;}
       
     looptime = millis() - looptime;  // réinitialisation du watchdog
-    Serial.print("Durée dans la boucle : ");
-    Serial.print(looptime);
-    Serial.println(" ms \n\n");
+    Serial.println("\n\n");
   }
   receiveMessage(LoRa.parsePacket(), destinationName[i]);
 }
