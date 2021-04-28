@@ -15,10 +15,10 @@
 #define DI0     26   // GPIO26 -- IRQ(Interrupt Request)
 #define BAND    869720000 // 868E6
 // Décision 2006/771/CE modifiée
-// Par “coefficient d’utilisation, on entend le rapport de temps, sur une heure, 
+// Par coefficient d’utilisation, on entend le rapport de temps, sur une heure, 
 // durant lequel un dispositif particulier émet effectivement.
 // Les conditions moins restrictives au sens de l’article 3, paragraphe 3 signifient que 
-// les États membres peuvent autoriser une valeur supérieure pour le “coefficient d’utilisation.
+// les États membres peuvent autoriser une valeur supérieure pour le coefficient d’utilisation.
 // https://www.anfr.fr/fileadmin/mediatheque/documents/tnrbf/TNRBF_2020-03-16.pdf p253
 
 SSD1306 display(0x3c, 21, 22);
