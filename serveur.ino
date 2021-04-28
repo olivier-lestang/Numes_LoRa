@@ -52,7 +52,6 @@ int destinationAddressLength;
 int isInDestinationAddress;
 int destinationAddressCheck;
 const int interval = 5000;
-String aucunMessage = "0";
 int i = 0;
 byte incomingSize;
 byte outgoingSize;
