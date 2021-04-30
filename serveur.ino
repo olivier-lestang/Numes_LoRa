@@ -1,3 +1,5 @@
+// TTGO LoRa32-OLED v2.1.6
+
 //Bibliothèques pour LoRa
 #include <SPI.h>
 #include <LoRa.h>
@@ -19,11 +21,10 @@
 #define DI0     26   // GPIO26 -- IRQ(Interrupt Request)
 #define BAND    869720000 // 868E6
 // Décision 2006/771/CE modifiée
-// Par “coefficient d’utilisation, on entend le rapport de temps, sur une heure, 
+// Par coefficient d’utilisation, on entend le rapport de temps, sur une heure, 
 // durant lequel un dispositif particulier émet effectivement.
 // Les conditions moins restrictives au sens de l’article 3, paragraphe 3 signifient que 
-// les États membres peuvent autoriser une valeur supérieure pour le “coefficient d’utilisation.
-// https://www.anfr.fr/fileadmin/mediatheque/documents/tnrbf/TNRBF_2020-03-16.pdf p253
+// les États membres peuvent autoriser une valeur supérieure pour le coefficient d’utilisation.
 
 SSD1306 display(0x3c, 21, 22);
 String rssi = "RSSI --";
@@ -42,7 +43,8 @@ long unsigned lastSendTime = 0;
 #define WIFI_PASSWORD_2 "Panorama2020"
 const char* host = "https://1-2-7-8.company"; // hostname of web server:
 const char* path = "/aCceSs/api_new.php/v2/powerHeartBeat/";
-const char* liveToken = "eQ20FszEMDwNGg0Y&bg9-ZEnovsBpZ3lK4P&mQR28-PgffAa2OV7k8vRg4EiA0-I0xOFeF3#MlrX@iL72Wf-niOiTQqWihAgZPl#95E6";
+const char* liveToken = "eQ20FszEMDwNGg0Y$bg9-ZEnovsBpZ3lK4P$mQR28-PgffAa2OV7k8vRg4EiA0-I0xOFeF3#MlrX@iL72Wf-niOiTQqWihAgZPl#95E6";
+// Le token ne doit pas contenir le caractère "&" en 'application/x-www-form-urlencoded'
 #define WIFI_TIMEOUT_MS 20000
 
 const byte localAddress = 0x0F;
@@ -58,7 +60,9 @@ byte outgoingSize;
 const int watchdogDuration = 25000000; // microsecondes
 hw_timer_t *watchdogTimer = NULL;
 long looptime = 0;
-
+unsigned int time_;
+String id_;
+String message;
 
 void sendMessage(String outgoing, byte destinationAddress) {
   LoRa.beginPacket();
@@ -70,8 +74,9 @@ void sendMessage(String outgoing, byte destinationAddress) {
     
   display.clear();
   display.drawString(0, 0, "Envoi au bâtiment : " + String(outgoing));
-  display.drawString(0, 30, "conseil.syndical.numes");
-  display.drawString(0, 40, "   .panorama@gmail.com");
+  display.drawString(0, 20, "conseil.syndical.numes");
+  display.drawString(0, 30, "   .panorama@gmail.com");
+  display.drawString(0, 50, "T : " + String(millis()));
   display.display();
   
   outgoingSize = sizeof(outgoing);
@@ -79,6 +84,8 @@ void sendMessage(String outgoing, byte destinationAddress) {
   Serial.print(" depuis 0x" + String(localAddress, HEX));
   Serial.println(" à 0x" + String(destinationAddress, HEX));
   Serial.println("Longueur du message envoyé : " + String(outgoingSize) + " bytes");
+
+  time_ = millis();
 }
 
 void receiveMessage(int packetSize, String destName) {
@@ -115,8 +122,9 @@ void receiveMessage(int packetSize, String destName) {
     Serial.println("Expéditeur non autorisé : 0x" + String(sender, HEX));
     display.clear();
     display.drawString(0, 0, "Expéditeur non autorisé : \n0x" + String(sender, HEX));
-    display.drawString(0, 30, "conseil.syndical.numes");
-    display.drawString(0, 40, "   .panorama@gmail.com");
+    display.drawString(0, 20, "conseil.syndical.numes");
+    display.drawString(0, 30, "   .panorama@gmail.com");
+    display.drawString(0, 50, "T : " + String(millis()));
     display.display();
     return;
   }
@@ -124,6 +132,9 @@ void receiveMessage(int packetSize, String destName) {
   int rssi = LoRa.packetRssi();
   float snr = LoRa.packetSnr();
   long freqErr = LoRa.packetFrequencyError();
+
+  String id_ = getValue(incoming, ';', 0);
+  String message = getValue(incoming, ';', 1);
   
   display.clear();
   display.drawString(0, 0, "conseil.syndical.numes");
@@ -137,14 +148,31 @@ void receiveMessage(int packetSize, String destName) {
   incomingSize = sizeof(incoming);
   Serial.println("Longueur du message reçu : " + String(incomingSize) + " bytes");
   Serial.println() * 2;
-  Serial.print("Message reçu : " + String(incoming));
+  Serial.print("Message reçu : " + String(message));
   Serial.print(" depuis 0x" + String(sender, HEX));
   Serial.println(" à 0x" + String(recipient, HEX));
+  Serial.println("Token : " + String(id_));
   Serial.println("RSSI : " + String(rssi));
   Serial.println("SNR : " + String(snr));
   Serial.println("Erreurs : " + String(freqErr));
 
-  post(destName, incoming);
+  post(id_, message);
+}
+
+String getValue(String data, char separator, int index)
+{
+    int found = 0;
+    int strIndex[] = { 0, -1 };
+    int maxIndex = data.length() - 1;
+
+    for (int i = 0; i <= maxIndex && found <= index; i++) {
+        if (data.charAt(i) == separator || i == maxIndex) {
+            found++;
+            strIndex[0] = strIndex[1] + 1;
+            strIndex[1] = (i == maxIndex) ? i+1 : i;
+        }
+    }
+    return found > index ? data.substring(strIndex[0], strIndex[1]) : "";
 }
 
 void post(String id, String message){
@@ -154,13 +182,16 @@ void post(String id, String message){
   http.setConnectTimeout(1500);  // Durée maximale de la tentative de connexion
   http.setTimeout(1500);  // Durée maximale lorsqu'on est déjà connecté au serveur
 
-  http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+  http.addHeader("Content-Type", "application/x-www-form-urlencoded"); // application/x-www-form-urlencoded multipart/form-data
+
+  // message.replace("'", "\\\'");
+  // message.replace("\"", "\\\"");
   
-  String payload = String("token=") + String(liveToken) + String("id=") + String(id) + String("message=") + String(message);
+  String payload = String("token=") + String(liveToken) + String("&") + String("id=") + String(id) + String("&") + String("message=") + String(message);
   // + String("&") + String("int_temp_c=") +  String(temp_c);
   // + String("&") + String("int_temp_f=") +  String(temp_f);
   int httpResponseCode = http.POST(payload); //Make the request
-
+  
   if (httpResponseCode > 0) { //Check for the returning code
     String response = http.getString();  //Get the response to the request
   
@@ -278,4 +309,5 @@ void loop() {
     
   }
   receiveMessage(LoRa.parsePacket(), destinationName[i]);
+  if (time_ > 43200000) {interruptReboot();}  // Redémarre toutes les 12 heures
 }
