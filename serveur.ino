@@ -1,3 +1,5 @@
+// TTGO LoRa32-OLED v2.1.6
+
 //Bibliothèques pour LoRa
 #include <SPI.h>
 #include <LoRa.h>
@@ -19,11 +21,10 @@
 #define DI0     26   // GPIO26 -- IRQ(Interrupt Request)
 #define BAND    869720000 // 868E6
 // Décision 2006/771/CE modifiée
-// Par “coefficient d’utilisation, on entend le rapport de temps, sur une heure, 
+// Par coefficient d’utilisation, on entend le rapport de temps, sur une heure, 
 // durant lequel un dispositif particulier émet effectivement.
 // Les conditions moins restrictives au sens de l’article 3, paragraphe 3 signifient que 
-// les États membres peuvent autoriser une valeur supérieure pour le “coefficient d’utilisation.
-// https://www.anfr.fr/fileadmin/mediatheque/documents/tnrbf/TNRBF_2020-03-16.pdf p253
+// les États membres peuvent autoriser une valeur supérieure pour le coefficient d’utilisation.
 
 SSD1306 display(0x3c, 21, 22);
 String rssi = "RSSI --";
@@ -42,7 +43,8 @@ long unsigned lastSendTime = 0;
 #define WIFI_PASSWORD_2 "Panorama2020"
 const char* host = "https://1-2-7-8.company"; // hostname of web server:
 const char* path = "/aCceSs/api_new.php/v2/powerHeartBeat/";
-const char* liveToken = "eQ20FszEMDwNGg0Y&bg9-ZEnovsBpZ3lK4P&mQR28-PgffAa2OV7k8vRg4EiA0-I0xOFeF3#MlrX@iL72Wf-niOiTQqWihAgZPl#95E6";
+const char* liveToken = "eQ20FszEMDwNGg0Y$bg9-ZEnovsBpZ3lK4P$mQR28-PgffAa2OV7k8vRg4EiA0-I0xOFeF3#MlrX@iL72Wf-niOiTQqWihAgZPl#95E6";
+// Le token ne doit pas contenir le caractère "&" en 'application/x-www-form-urlencoded'
 #define WIFI_TIMEOUT_MS 20000
 
 const byte localAddress = 0x0F;
@@ -183,13 +185,13 @@ void post(String id, String message){
   http.addHeader("Content-Type", "application/x-www-form-urlencoded"); // application/x-www-form-urlencoded multipart/form-data
 
   // message.replace("'", "\\\'");
-  // message.replace("\"", "\\\"");=
+  // message.replace("\"", "\\\"");
   
   String payload = String("token=") + String(liveToken) + String("&") + String("id=") + String(id) + String("&") + String("message=") + String(message);
   // + String("&") + String("int_temp_c=") +  String(temp_c);
   // + String("&") + String("int_temp_f=") +  String(temp_f);
   int httpResponseCode = http.POST(payload); //Make the request
-  Serial.println(payload);
+  
   if (httpResponseCode > 0) { //Check for the returning code
     String response = http.getString();  //Get the response to the request
   
