@@ -59,7 +59,8 @@ const int watchdogDuration = 25000000; // microsecondes
 hw_timer_t *watchdogTimer = NULL;
 long looptime = 0;
 unsigned int time_;
-
+String id_;
+String message;
 
 void sendMessage(String outgoing, byte destinationAddress) {
   LoRa.beginPacket();
@@ -179,16 +180,16 @@ void post(String id, String message){
   http.setConnectTimeout(1500);  // Durée maximale de la tentative de connexion
   http.setTimeout(1500);  // Durée maximale lorsqu'on est déjà connecté au serveur
 
-  http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+  http.addHeader("Content-Type", "application/x-www-form-urlencoded"); // application/x-www-form-urlencoded multipart/form-data
 
   // message.replace("'", "\\\'");
-  // message.replace("\"", "\\\"");
+  // message.replace("\"", "\\\"");=
   
-  String payload = String("token=") + String(liveToken) + String("id=") + String(id) + String("message=") + String(message);
+  String payload = String("token=") + String(liveToken) + String("&") + String("id=") + String(id) + String("&") + String("message=") + String(message);
   // + String("&") + String("int_temp_c=") +  String(temp_c);
   // + String("&") + String("int_temp_f=") +  String(temp_f);
   int httpResponseCode = http.POST(payload); //Make the request
-
+  Serial.println(payload);
   if (httpResponseCode > 0) { //Check for the returning code
     String response = http.getString();  //Get the response to the request
   
