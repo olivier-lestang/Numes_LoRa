@@ -58,6 +58,7 @@ byte outgoingSize;
 const int watchdogDuration = 25000000; // microsecondes
 hw_timer_t *watchdogTimer = NULL;
 long looptime = 0;
+unsigned int time_;
 
 
 void sendMessage(String outgoing, byte destinationAddress) {
@@ -70,8 +71,9 @@ void sendMessage(String outgoing, byte destinationAddress) {
     
   display.clear();
   display.drawString(0, 0, "Envoi au bâtiment : " + String(outgoing));
-  display.drawString(0, 30, "conseil.syndical.numes");
-  display.drawString(0, 40, "   .panorama@gmail.com");
+  display.drawString(0, 20, "conseil.syndical.numes");
+  display.drawString(0, 30, "   .panorama@gmail.com");
+  display.drawString(0, 50, "T : " + String(millis()));
   display.display();
   
   outgoingSize = sizeof(outgoing);
@@ -79,6 +81,8 @@ void sendMessage(String outgoing, byte destinationAddress) {
   Serial.print(" depuis 0x" + String(localAddress, HEX));
   Serial.println(" à 0x" + String(destinationAddress, HEX));
   Serial.println("Longueur du message envoyé : " + String(outgoingSize) + " bytes");
+
+  time_ = millis();
 }
 
 void receiveMessage(int packetSize, String destName) {
@@ -115,8 +119,9 @@ void receiveMessage(int packetSize, String destName) {
     Serial.println("Expéditeur non autorisé : 0x" + String(sender, HEX));
     display.clear();
     display.drawString(0, 0, "Expéditeur non autorisé : \n0x" + String(sender, HEX));
-    display.drawString(0, 30, "conseil.syndical.numes");
-    display.drawString(0, 40, "   .panorama@gmail.com");
+    display.drawString(0, 20, "conseil.syndical.numes");
+    display.drawString(0, 30, "   .panorama@gmail.com");
+    display.drawString(0, 50, "T : " + String(millis()));
     display.display();
     return;
   }
@@ -124,6 +129,9 @@ void receiveMessage(int packetSize, String destName) {
   int rssi = LoRa.packetRssi();
   float snr = LoRa.packetSnr();
   long freqErr = LoRa.packetFrequencyError();
+
+  String id_ = getValue(incoming, ';', 0);
+  String message = getValue(incoming, ';', 1);
   
   display.clear();
   display.drawString(0, 0, "conseil.syndical.numes");
@@ -137,14 +145,31 @@ void receiveMessage(int packetSize, String destName) {
   incomingSize = sizeof(incoming);
   Serial.println("Longueur du message reçu : " + String(incomingSize) + " bytes");
   Serial.println() * 2;
-  Serial.print("Message reçu : " + String(incoming));
+  Serial.print("Message reçu : " + String(message));
   Serial.print(" depuis 0x" + String(sender, HEX));
   Serial.println(" à 0x" + String(recipient, HEX));
+  Serial.println("Token : " + String(id_));
   Serial.println("RSSI : " + String(rssi));
   Serial.println("SNR : " + String(snr));
   Serial.println("Erreurs : " + String(freqErr));
 
-  post(destName, incoming);
+  post(id_, message);
+}
+
+String getValue(String data, char separator, int index)
+{
+    int found = 0;
+    int strIndex[] = { 0, -1 };
+    int maxIndex = data.length() - 1;
+
+    for (int i = 0; i <= maxIndex && found <= index; i++) {
+        if (data.charAt(i) == separator || i == maxIndex) {
+            found++;
+            strIndex[0] = strIndex[1] + 1;
+            strIndex[1] = (i == maxIndex) ? i+1 : i;
+        }
+    }
+    return found > index ? data.substring(strIndex[0], strIndex[1]) : "";
 }
 
 void post(String id, String message){
@@ -155,6 +180,9 @@ void post(String id, String message){
   http.setTimeout(1500);  // Durée maximale lorsqu'on est déjà connecté au serveur
 
   http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+
+  // message.replace("'", "\\\'");
+  // message.replace("\"", "\\\"");
   
   String payload = String("token=") + String(liveToken) + String("id=") + String(id) + String("message=") + String(message);
   // + String("&") + String("int_temp_c=") +  String(temp_c);
@@ -278,4 +306,5 @@ void loop() {
     
   }
   receiveMessage(LoRa.parsePacket(), destinationName[i]);
+  if (time_ > 43200000) {interruptReboot();}  // Redémarre toutes les 12 heures
 }
