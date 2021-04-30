@@ -35,7 +35,7 @@ const int csPin = 18;          // LoRa radio chip select
 const int resetPin = 23;       // LoRa radio reset
 const int irqPin = 26;         // change for your board; must be a hardware interrupt pin
 
-long unsigned lastSendTime = 0;
+
 
 #define WIFI_NETWORK_1 "1-2-7-8-public"
 #define WIFI_PASSWORD_1 "Panorama2020"
@@ -47,13 +47,15 @@ const char* liveToken = "eQ20FszEMDwNGg0Y$bg9-ZEnovsBpZ3lK4P$mQR28-PgffAa2OV7k8v
 // Le token ne doit pas contenir le caractère "&" en 'application/x-www-form-urlencoded'
 #define WIFI_TIMEOUT_MS 20000
 
-const byte localAddress = 0x0F;
+const byte localAddress = 0x3F; //0x0F
 const String destinationName[] = {"a", "b", "c", "d", "e", "f", "sg"} ;
-const byte destinationAddress[] = {0x6A, 0xB7, 0xC5, 0xD6, 0xEB, 0x3F, 0x36};
+const byte destinationAddress[] = {0x6A, 0xB7, 0xC5, 0xD6, 0xEB, 0x0F, 0x36}; //0x3F
+const int txPower = 20;
 int destinationAddressLength;
 int isInDestinationAddress;
 int destinationAddressCheck;
-const int interval = 5000;
+long unsigned lastSendTime = 0;
+const int interval = 10000;
 int i = 0;
 byte incomingSize;
 byte outgoingSize;
@@ -266,6 +268,9 @@ void setup() {
     Serial.println("L'initialisation du LoRa a échoué. Veuillez vérifier vos connexions.");
     while (true) {}
   }
+  LoRa.setTxPower(txPower); // (100mW)
+  delay(100);
+  
   display.init();
   display.flipScreenVertically();  
   display.setFont(ArialMT_Plain_10);
@@ -275,6 +280,7 @@ void setup() {
   display.drawString(0, 40, "conseil.syndical.numes");
   display.drawString(0, 50, " .panorama@gmail.com");
   display.display();
+  delay(100);
 
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_NETWORK_1, WIFI_PASSWORD_1);
