@@ -309,8 +309,8 @@ void loop() {
     i++;
     if (i == destinationAddressLength) {i = 0;}
       
-    looptime = millis() - looptime;  // réinitialisation du watchdog
-    Serial.print("Durée dans la boucle : ");  // Durée de la précédente boucle
+    looptime = millis() - looptime;  // Durée de la précédente boucle
+    Serial.print("Durée dans la boucle : ");
     Serial.print(looptime);
     Serial.println(" ms\n\n");
     
