@@ -10,11 +10,11 @@
 #define WIFI_PASSWORD_2 ""
 const char* host = "https://1-2-7-8.company"; // hostname of web server:
 const char* path = "/aCceSs/api_new.php/v2/powerHeartBeat/";
-const char* liveToken = "eQ20FszEMDwNGg0Y$bg9-ZEnovsBpZ3lK4P$mQR28-PgffAa2OV7k8vRg4EiA0-I0xOFeF3#MlrX@iL72Wf-niOiTQqWihAgZPl#95E6";
+const char* liveToken = "IU2zHWJh0hwtU1DLvCrl-nnxls76YcaQVQC8qabjr-6rjdWfuCdTBBFK14M4qk-Sp6o2DaSkzm50lrUVMOv-tZr1Q0pH32cxGi1UaM4v";
 #define WIFI_TIMEOUT_MS 20000
 
 long unsigned lastSendTime = 0;
-const int interval = 45000;
+const int interval = 45000;  // secondes
 const int watchdogDuration = 60000000; // microsecondes
 hw_timer_t *watchdogTimer = NULL;
 long looptime = 0;
