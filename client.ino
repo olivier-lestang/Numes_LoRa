@@ -53,6 +53,7 @@ String outgoingTotal;
 
 
 void sendMessage(String outgoing) {
+  lastSendTime = millis();
   LoRa.beginPacket();
   LoRa.write(destinationAddress);
   LoRa.write(localAddress);
@@ -192,7 +193,6 @@ void loop() {
   receiveMessage(LoRa.parsePacket());
   if (millis() - lastSendTime > intervalle) {  // Si aucune donnée n'est reçue après 90 secondes, envoi automatique.
     timerWrite(watchdogTimer, 0); // reset timer feed dog
-    lastSendTime = millis();
     sendMessage(messageAucuneReception);
   }
   if (time_ > 43200000) {
