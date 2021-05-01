@@ -14,7 +14,7 @@ const char* liveToken = "IU2zHWJh0hwtU1DLvCrl-nnxls76YcaQVQC8qabjr-6rjdWfuCdTBBF
 #define WIFI_TIMEOUT_MS 20000
 
 long unsigned lastSendTime = 0;
-const int interval = 45000;  // secondes
+const int interval = 45000;  // millisecondes
 const int watchdogDuration = 60000000; // microsecondes
 hw_timer_t *watchdogTimer = NULL;
 long looptime = 0;
