@@ -1,3 +1,5 @@
+// TTGO LoRa32-OLED v2.1.6
+
 //Bibliothèques pour LoRa
 #include <SPI.h>
 #include <LoRa.h>
@@ -13,7 +15,7 @@
 #define SS      18   // GPIO18 -- CS
 #define RST     23   // GPIO14 -- RESET (If Lora does not work, replace it with GPIO14)
 #define DI0     26   // GPIO26 -- IRQ(Interrupt Request)
-#define BAND    869720000 // 868E6
+#define BAND    869640000 // 868E6 869720000 869640000
 // Décision 2006/771/CE modifiée
 // Par coefficient d’utilisation, on entend le rapport de temps, sur une heure, 
 // durant lequel un dispositif particulier émet effectivement.
@@ -33,14 +35,124 @@ const int irqPin = 26;         // change for your board; must be a hardware inte
 const byte localAddress = 0x3F;
 const String localAddressString = "f";
 const byte destinationAddress = 0x0F;
-const String aucunMessage = "0";
+const int txPower = 20;
+const String id_ = "i8ut";
+const String messageDefaut = "OK";
+const String messageAucuneReception = "Non reçu";
 String incoming;
 int yy = 0;
-String erreurL1;
-String erreurL2;
-const int watchdogDuration = 15000000; // microsecondes
+String erreur;
+long unsigned lastSendTime = 0;
+const int intervalle = 90000;  // 90"
+const int watchdogDuration = 105000000; // microsecondes soit 105"
 hw_timer_t *watchdogTimer = NULL;
 long looptime = 0;
+unsigned int time_;
+String rssi_;
+String outgoingTotal;
+
+
+void sendMessage(String outgoing) {
+  LoRa.beginPacket();
+  LoRa.write(destinationAddress);
+  LoRa.write(localAddress);
+  String outgoingTotal = id_ + ";" + outgoing;
+  LoRa.write(outgoingTotal.length());
+  LoRa.print(outgoingTotal);
+  LoRa.endPacket();
+  Serial.println("Message envoyé : " + String(outgoingTotal));
+}
+
+void receiveMessage(int packetSize) {
+  timerWrite(watchdogTimer, 0); // reset timer feed dog
+  looptime = millis();
+  
+  if (packetSize == 0) return;
+
+  int recipient = LoRa.read();
+  byte sender = LoRa.read();
+  byte incomingLength = LoRa.read();
+
+  String incoming = "";
+
+  while (LoRa.available()) {
+    incoming += (char)LoRa.read();
+  }
+
+  if (incomingLength != incoming.length()) {
+    String erreur = "Longueur correspond pas.";
+    displayErreur(erreur, rssi);
+    return;
+  }
+
+  if (recipient != localAddress) {
+    String erreur = "Destinataire correspond pas.";
+    displayErreur(erreur, rssi);
+    return;
+  }
+  
+  int rssi = LoRa.packetRssi();
+  String rssi_ = String(rssi);
+  float snr = LoRa.packetSnr();
+  long freqErr = LoRa.packetFrequencyError();
+  
+  Serial.print("Données reçues : " + incoming);
+  Serial.print(" depuis 0x" + String(sender, HEX));
+  Serial.println(" vers 0x" + String(recipient, HEX));
+  
+  sendMessage(messageDefaut);
+  displayMessage(incoming, rssi_);
+  
+  looptime = millis() - looptime;  // Durée dans la boucle
+  Serial.print("Durée dans la boucle : ");
+  Serial.print(looptime);
+  Serial.println(" ms \n\n");
+  Serial.println("RSSI : " + String(rssi));
+  Serial.println("SNR : " + String(snr));
+  Serial.println("Erreurs : " + String(freqErr));
+}
+
+void interruptReboot()
+{
+  Serial.print("Redémarrage\n\n");
+  esp_restart();
+}
+
+void displayErreur(String erreur, String rssi_) {
+    Serial.println("Erreur : " + erreur);
+    time_ = millis();
+    display.clear();
+    display.drawString(0, -10 + yy, "T : " + String(time_));
+    display.drawString(0, 0 + yy, erreur);
+    display.drawString(0, 10 + yy, "RSSI : " + rssi_);
+    display.drawString(0, 24 + yy, "conseil.syndical.numes");
+    display.drawString(0, 34 + yy, " .panorama@gmail.com");
+    display.drawString(0, 44 + yy, "T : " + String(time_));
+    display.display();
+    yyCalc();
+}
+
+void yyCalc() {
+  // On fait défiler le texte vers le bas
+  // pour éviter de laisser une image statique sur l'écran OLED.
+  yy += 5;
+  if (yy >= 20) {
+    yy = 0;
+  }
+}
+
+void displayMessage(String incoming, String rssi_) {
+  time_ = millis();
+  display.clear();
+  display.drawString(0, -10 + yy, "T : " + String(time_));
+  display.drawString(0, 0 + yy, "Message reçu : " + incoming);
+  display.drawString(0, 10 + yy, "RSSI : " + rssi_);
+  display.drawString(0, 20 + yy, "conseil.syndical.numes");
+  display.drawString(0, 30 + yy, " .panorama@gmail.com");
+  display.drawString(0, 40 + yy, "T : " + String(time_));
+  display.display();
+  yyCalc();
+}
 
 void setup() {
   Serial.begin(115200);
@@ -71,96 +183,19 @@ void setup() {
     Serial.println("L'initialisation du LoRa a échoué. Veuillez vérifier vos connexions.");
     while (true) {}
   }
+  LoRa.setTxPower(txPower); // (100mW)
+  delay(100);
+  lastSendTime = millis();
 }
 
 void loop() {
   receiveMessage(LoRa.parsePacket());
-}
-
-void sendMessage(String outgoing) {
-  LoRa.beginPacket();
-  LoRa.write(destinationAddress);
-  LoRa.write(localAddress);
-  LoRa.write(outgoing.length());
-  LoRa.print(outgoing);
-  LoRa.endPacket();
-  Serial.println("Message envoyé : " + outgoing);
-}
-
-void receiveMessage(int packetSize) {
-  timerWrite(watchdogTimer, 0); // reset timer feed dog
-  looptime = millis();
-  
-  if (packetSize == 0) return;
-
-  int recipient = LoRa.read();
-  byte sender = LoRa.read();
-  byte incomingLength = LoRa.read();
-
-  String incoming = "";
-
-  while (LoRa.available()) {
-    incoming += (char)LoRa.read();
+  if (millis() - lastSendTime > intervalle) {  // Si aucune donnée n'est reçue après 90 secondes, envoi automatique.
+    timerWrite(watchdogTimer, 0); // reset timer feed dog
+    lastSendTime = millis();
+    sendMessage(messageAucuneReception);
   }
-
-  if (incomingLength != incoming.length()) {
-    String erreurL1 = "La longueur du message ";
-    String erreurL2 = "ne correspond pas.";
-    displayErreur(erreurL1, erreurL2);
-    return;
-  }
-
-  if (recipient != localAddress) {
-    String erreurL1 = "L'adresse du destinataire ";
-    String erreurL2 = "ne correspond pas.";
-    displayErreur(erreurL1, erreurL2);
-    return;
-  }
-
-  Serial.print("Données reçues : " + incoming);
-  Serial.print(" depuis 0x" + String(sender, HEX));
-  Serial.println(" vers 0x" + String(recipient, HEX));
-
-  sendMessage(aucunMessage);
-  displayMessage(incoming);
-  
-  looptime = millis() - looptime;  // réinitialisation du watchdog
-  Serial.print("Durée dans la boucle : ");
-  Serial.print(looptime);
-  Serial.println(" ms \n\n");
-}
-
-void interruptReboot()
-{
-  Serial.print("Redémarrage\n\n");
-  esp_restart();
-}
-
-void displayErreur(String erreurLigne1, String erreurLigne2) {
-    Serial.println("Erreur : " + erreurLigne1 + erreurLigne2);
-    display.clear();
-    display.drawString(0, yy, erreurLigne1);
-    display.drawString(0, 10 + yy, erreurLigne2);
-    display.drawString(0, 24 + yy, "conseil.syndical.numes");
-    display.drawString(0, 34 + yy, " .panorama@gmail.com");
-    display.display();
-    yyCalc();
-}
-
-void yyCalc() {
-  // On fait défiler le texte vers le bas
-  // pour éviter de laisser une image statique sur l'écran OLED.
-  yy += 5;
-  if (yy >= 20) {
-    yy = 0;
-  }
-}
-
-void displayMessage(String incoming) {
-  display.clear();
-  display.drawString(0, yy, "Message reçu : " + incoming);
-  display.drawString(0, 20 + yy, "conseil.syndical.numes");
-  display.drawString(0, 30 + yy, " .panorama@gmail.com");
-  display.display();
-  yyCalc();
+  if (time_ > 43200000) {
+    interruptReboot();  // Redémarre toutes les 12 heures
+    }
 }
