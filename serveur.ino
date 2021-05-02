@@ -48,15 +48,15 @@ const char* liveToken = "eQ20FszEMDwNGg0Y$bg9-ZEnovsBpZ3lK4P$mQR28-PgffAa2OV7k8v
 // Le token ne doit pas contenir le caractère "&" en 'application/x-www-form-urlencoded'
 #define WIFI_TIMEOUT_MS 20000
 
-const byte localAddress = 0x3F; //0x0F
+const byte localAddress = 0x0F;
 const String destinationName[] = {"a", "b", "c", "d", "e", "f", "sg"} ;
-const byte destinationAddress[] = {0x6A, 0xB7, 0xC5, 0xD6, 0xEB, 0x0F, 0x36}; //0x3F
+const byte destinationAddress[] = {0x6A, 0xB7, 0xC5, 0xD6, 0xEB, 0x3F, 0x36};
 const int txPower = 20;
 int destinationAddressLength;
 int isInDestinationAddress;
 int destinationAddressCheck;
 long unsigned lastSendTime = 0;
-const int interval = 10000;
+const int interval = 5000;
 int i = 0;
 byte incomingSize;
 byte outgoingSize;
