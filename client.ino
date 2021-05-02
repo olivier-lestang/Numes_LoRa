@@ -15,7 +15,7 @@
 #define SS      18   // GPIO18 -- CS
 #define RST     23   // GPIO14 -- RESET (If Lora does not work, replace it with GPIO14)
 #define DI0     26   // GPIO26 -- IRQ(Interrupt Request)
-#define BAND    869640000 // 868E6 869720000 869640000
+#define BAND    869647000 // 868E6 869720000 869640000
 // Décision 2006/771/CE modifiée
 // Par coefficient d’utilisation, on entend le rapport de temps, sur une heure, 
 // durant lequel un dispositif particulier émet effectivement.
@@ -39,6 +39,7 @@ const int txPower = 20;
 const String id_ = "i8ut";
 const String messageDefaut = "OK";
 const String messageAucuneReception = "Non reçu";
+String messageDynamique = "\n";
 String incoming;
 int yy = 0;
 String erreur;
@@ -101,8 +102,8 @@ void receiveMessage(int packetSize) {
   Serial.print("Données reçues : " + incoming);
   Serial.print(" depuis 0x" + String(sender, HEX));
   Serial.println(" vers 0x" + String(recipient, HEX));
-  
-  sendMessage(messageDefaut);
+  messageDynamique = "[(RSSI, " + rssi_ + ")" + "]";
+  sendMessage(messageDynamique);
   displayMessage(incoming, rssi_);
   
   looptime = millis() - looptime;  // Durée dans la boucle
@@ -156,6 +157,19 @@ void displayMessage(String incoming, String rssi_) {
   yyCalc();
 }
 
+void displayAutoIndep() {
+  // Message envoyé automatiquement si aucun n'est reçu
+  time_ = millis();
+  display.clear();
+  display.drawString(0, -10 + yy, "T : " + String(time_));
+  display.drawString(0, 0 + yy, "Aucun message reçu");
+  display.drawString(0, 20 + yy, "conseil.syndical.numes");
+  display.drawString(0, 30 + yy, " .panorama@gmail.com");
+  display.drawString(0, 40 + yy, "T : " + String(time_));
+  display.display();
+  yyCalc();
+}
+
 void setup() {
   Serial.begin(115200);
 
@@ -199,6 +213,7 @@ void loop() {
   if (millis() - lastSendTime > intervalle) {  // Si aucune donnée n'est reçue après 90 secondes, envoi automatique.
     timerWrite(watchdogTimer, 0); // reset timer feed dog
     sendMessage(messageAucuneReception);
+    displayAutoIndep();
     }
   if (time_ > 43200000) {interruptReboot();}  // Redémarre toutes les 12 heures
 }
