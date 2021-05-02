@@ -36,8 +36,6 @@ const int csPin = 18;          // LoRa radio chip select
 const int resetPin = 23;       // LoRa radio reset
 const int irqPin = 26;         // change for your board; must be a hardware interrupt pin
 
-
-
 #define WIFI_NETWORK_1 "1-2-7-8-public"
 #define WIFI_PASSWORD_1 "Panorama2020"
 #define WIFI_NETWORK_2 "1-2-7-8-public"
