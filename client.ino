@@ -53,6 +53,7 @@ String outgoingTotal;
 
 
 void sendMessage(String outgoing) {
+  delay(100);
   lastSendTime = millis();
   LoRa.beginPacket();
   LoRa.write(destinationAddress);
@@ -157,6 +158,10 @@ void displayMessage(String incoming, String rssi_) {
 
 void setup() {
   Serial.begin(115200);
+
+  Serial.print("Setup : Exécution sur le cœur : ");
+  Serial.println(xPortGetCoreID());
+  
   watchdogTimer = timerBegin(0, 80, true); //timer 0 divisor 80
   timerAlarmWrite(watchdogTimer, watchdogDuration, false); // durée en uS à réinitialiser avant redémarrage
   timerAttachInterrupt(watchdogTimer, & interruptReboot, true);
@@ -194,8 +199,6 @@ void loop() {
   if (millis() - lastSendTime > intervalle) {  // Si aucune donnée n'est reçue après 90 secondes, envoi automatique.
     timerWrite(watchdogTimer, 0); // reset timer feed dog
     sendMessage(messageAucuneReception);
-  }
-  if (time_ > 43200000) {
-    interruptReboot();  // Redémarre toutes les 12 heures
     }
+  if (time_ > 43200000) {interruptReboot();}  // Redémarre toutes les 12 heures
 }
