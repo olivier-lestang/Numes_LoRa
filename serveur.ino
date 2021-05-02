@@ -19,7 +19,7 @@
 #define SS      18   // GPIO18 -- CS
 #define RST     23   // GPIO14 -- RESET (If Lora does not work, replace it with GPIO14)
 #define DI0     26   // GPIO26 -- IRQ(Interrupt Request)
-#define BAND    869640000 // 868E6 869720000
+#define BAND    869647000 // 868E6 869720000 869640000
 // Décision 2006/771/CE modifiée
 // Par coefficient d’utilisation, on entend le rapport de temps, sur une heure, 
 // durant lequel un dispositif particulier émet effectivement.
@@ -28,7 +28,7 @@
 // https://www.anfr.fr/fileadmin/mediatheque/documents/tnrbf/TNRBF_2020-03-16.pdf p253
 
 SSD1306 display(0x3c, 21, 22);
-String rssi = "RSSI --";
+String rssi = "--";
 String packSize = "--";
 String packet ;
 
