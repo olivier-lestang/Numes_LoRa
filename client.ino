@@ -42,18 +42,23 @@ SSD1306 display(0x3c, OLED_SDA, OLED_SCL);
 // les États membres peuvent autoriser une valeur supérieure pour le coefficient d’utilisation.
 // https://www.anfr.fr/fileadmin/mediatheque/documents/tnrbf/TNRBF_2020-03-16.pdf p253
 
+// Bâtiment C
+//const String id_ = "y6xh";
+//const String localAddressString = "c";
+//const byte localAddress = 0xC5;
+// Bâtiment F
+const String id_ = "i8ut";
+const String localAddressString = "f";
+const byte localAddress = 0x3F;
 
 String rssi = "RSSI --";
 String packSize = "--";
 String packet ;
-const byte localAddress = 0x3F;
-const String localAddressString = "f";
 const byte destinationAddress = 0x0F;
 const int txPower = 20;
-const String id_ = "i8ut";
 const String messageDefaut = "OK";
 String messageAucuneReception;
-String messageDynamique = "\n";
+String messageDynamique;
 String incoming;
 int yy = 0;
 String erreur;
@@ -116,7 +121,11 @@ void receiveMessage(int packetSize) {
   Serial.print("Données reçues : " + incoming);
   Serial.print(" depuis 0x" + String(sender, HEX));
   Serial.println(" vers 0x" + String(recipient, HEX));
+  
   messageDynamique = "RSSI : " + rssi_;
+  time_ = millis();
+  messageDynamique += "\nAllum. : " + String(time_);
+  
   sendMessage(messageDynamique);
   displayMessage(incoming, rssi_);
   
