@@ -12,14 +12,14 @@
 //#define MISO    19   // GPIO19 -- MISO
 //#define MOSI    27   // GPIO27 -- MOSI
 //#define SS      18   // GPIO18 -- CS (LoRa radio chip select)
-//#define RST     23   // GPIO14 -- RESET (If Lora does not work, replace it with GPIO14)
+//#define RST     23   // GPIO23 -- RESET (If Lora does not work, replace it with GPIO14)
 //#define DI0     26   // GPIO26 -- IRQ(Interrupt Request)
 //#define OLED_SDA    21
 //#define OLED_SCL    22
 //#define OLED_RST    16
 //#define ttgoVersion10 false
 
-// TTGO LoRa32-OLED V1
+// TTGO LoRa32-OLED V1.0
 //Définition des pins utilisés par l'émetteur/receveur LoRa V1.0
 #define SCK     5    // GPIO5  -- SCK
 #define MISO    19   // GPIO19 -- MISO
@@ -42,21 +42,24 @@ SSD1306 display(0x3c, OLED_SDA, OLED_SCL);
 // les États membres peuvent autoriser une valeur supérieure pour le coefficient d’utilisation.
 // https://www.anfr.fr/fileadmin/mediatheque/documents/tnrbf/TNRBF_2020-03-16.pdf p253
 
-// Bâtiment C
+// Bâtiment A - V1.0
+const String id_ = "eh7t";
+const String localAddressString = "a";
+const byte localAddress = 0x6A;
+// Bâtiment C - V1.0
 //const String id_ = "y6xh";
 //const String localAddressString = "c";
 //const byte localAddress = 0xC5;
-// Bâtiment F
-const String id_ = "i8ut";
-const String localAddressString = "f";
-const byte localAddress = 0x3F;
+// Bâtiment F - V2.1
+//const String id_ = "i8ut";
+//const String localAddressString = "f";
+//const byte localAddress = 0x3F;
 
 String rssi = "RSSI --";
 String packSize = "--";
 String packet ;
 const byte destinationAddress = 0x0F;
 const int txPower = 20;
-const String messageDefaut = "OK";
 String messageAucuneReception;
 String messageDynamique;
 String incoming;
@@ -73,6 +76,7 @@ String outgoingTotal;
 
 
 void sendMessage(String outgoing) {
+  timerWrite(watchdogTimer, 0); // reset timer feed dog
   delay(100);
   lastSendTime = millis();
   LoRa.beginPacket();
@@ -86,7 +90,6 @@ void sendMessage(String outgoing) {
 }
 
 void receiveMessage(int packetSize) {
-  timerWrite(watchdogTimer, 0); // reset timer feed dog
   looptime = millis();
   
   if (packetSize == 0) return;
@@ -121,10 +124,11 @@ void receiveMessage(int packetSize) {
   Serial.print("Données reçues : " + incoming);
   Serial.print(" depuis 0x" + String(sender, HEX));
   Serial.println(" vers 0x" + String(recipient, HEX));
-  
+
+  // Envoyer la réponse
   messageDynamique = "RSSI : " + rssi_;
   time_ = millis();
-  messageDynamique += "\nAllum. : " + String(time_);
+  messageDynamique += "\nAllum : " + String(time_);
   
   sendMessage(messageDynamique);
   displayMessage(incoming, rssi_);
@@ -251,13 +255,12 @@ void setup() {
 void loop() {
   receiveMessage(LoRa.parsePacket());
   if (millis() - lastSendTime > intervalle) {  // Si aucune donnée n'est reçue après 90 secondes, envoi automatique.
-    timerWrite(watchdogTimer, 0); // reset timer feed dog
     messageAucuneReception = "Non reçu";
     time_ = millis();
-    messageAucuneReception += "\nAllum. : " + String(time_);
+    messageAucuneReception += "\nAllum : " + String(time_);
     sendMessage(messageAucuneReception);
     displayAutoIndep();
-    delay(50);
+    delay(100);
     }
   if (time_ > 86400000) {interruptReboot();}  // Redémarre toutes les 24 heures
 }
