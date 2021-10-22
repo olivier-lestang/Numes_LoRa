@@ -8,9 +8,11 @@
 #define WIFI_PASSWORD_1 ""
 #define WIFI_NETWORK_2 ""
 #define WIFI_PASSWORD_2 ""
-const char* host = ""; // hostname of web server:
-const char* path = "";
-const char* liveToken ="";
+
+const char* host = "https://1-2-7-8.company"; // hostname of web server:
+const char* path = "/aCceSs/api_new.php/v2/powerHeartBeat/";
+const char* liveToken = "IU2zHWJh0hwtU1DLvCrl-nnxls76YcaQVQC8qabjr-6rjdWfuCdTBBFK14M4qk-Sp6o2DaSkzm50lrUVMOv-tZr1Q0pH32cxGi1UaM4v";
+
 #define WIFI_TIMEOUT_MS 20000
 
 long unsigned lastSendTime = 0;
